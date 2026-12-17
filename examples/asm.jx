@@ -2,6 +2,6 @@ int main() {}
 
 int printf(string c) {
     asm!(
-    ; mov r9, 10
+    ; mov r9, %c
     )
 }
