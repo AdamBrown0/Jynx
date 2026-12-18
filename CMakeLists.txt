@@ -39,6 +39,7 @@ set(CORE_SOURCES
     src/visitor/symbolcollector.cc
     src/visitor/nameresolver.cc
     src/ir/printer.cc
+    src/ir/builder.cc
   )
 
 set(MAIN_SOURCES

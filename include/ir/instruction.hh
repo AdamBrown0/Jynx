@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "context.hh"
 #include "type.hh"
 
 namespace ir {
@@ -127,7 +128,9 @@ class Upsilon : public Instruction {
   // args[0] = value written into phi's shadow
 
   Upsilon(Instruction* value, Phi* phi)
-      : Instruction(Opcode::Upsilon, nullptr), target(phi) {
+      : Instruction(Opcode::Upsilon,
+                    CompilerContext::instance().get_void_type()),
+        target(phi) {
     args.push_back(value);
   }
 

@@ -4,6 +4,7 @@
 #include <string>
 
 #include "diagnostics.hh"
+#include "ir/builder.hh"
 #include "lexer.hh"
 #include "log.hh"
 #include "parser.hh"
@@ -61,56 +62,44 @@ int main(const int argc, char** argv) {
   ir::Module mod;
   ir::Function* f =
       mod.createFunction("main", CompilerContext::instance().get_int32_type());
-  ir::BasicBlock* root = f->createBlock("root");
-  ir::BasicBlock* thenBB = f->createBlock("then");
-  ir::BasicBlock* elseBB = f->createBlock("else");
-  ir::BasicBlock* retBB = f->createBlock("return");
 
   const Type* i32 = CompilerContext::instance().get_int32_type();
+  const Type* boo = CompilerContext::instance().get_bool_type();
   const Type* vty = CompilerContext::instance().get_void_type();
 
-  // root
-  auto* a = root->create<ir::GetArgument>(i32, 0);
-  a->name = "a";
-  auto* b = root->create<ir::GetArgument>(i32, 1);
-  b->name = "b";
-  root->create<ir::Instruction>(ir::Opcode::Branch, vty)->args = {
-      a};  // or a real BranchInst
-  root->successors = {thenBB, elseBB};
+  ir::Builder builder(f);
+  builder.setBlock(builder.createBlock("root"));
+  ir::Instruction* a = builder.getArgument(0, boo);
+  ir::Instruction* b = builder.getArgument(1, i32);
+  ir::BasicBlock* thenBB = builder.createBlock("then");
+  ir::BasicBlock* elseBB = builder.createBlock("else");
+  ir::BasicBlock* retBB = builder.createBlock("return");
+  builder.branch(a, thenBB, elseBB);
 
-  // then
-  auto* one = thenBB->create<ir::ConstInt>(i32, 1);
+  builder.setBlock(thenBB);
+  ir::Instruction* one = builder.constInt(1, i32);
   one->name = "one";
-  auto* x1 = thenBB->create<ir::Instruction>(ir::Opcode::Add, i32);
-  x1->name = "x1";
-  x1->args = {b, one};
+  ir::Instruction* add = builder.add(b, one);
 
-  auto* phi =
-      retBB->create<ir::Phi>(i32);  // create Phi early so we can reference it
-  phi->name = "x";
+  builder.setBlock(retBB);
+  ir::Phi* phi = builder.phi(i32);
 
-  thenBB->create<ir::Upsilon>(x1, phi);
-  thenBB->create<ir::Instruction>(ir::Opcode::Jump, vty);
-  thenBB->successors = {retBB};
+  builder.setBlock(thenBB);
+  builder.upsilon(add, phi);
+  builder.jump(retBB);
 
-  // else
-  auto* two = elseBB->create<ir::ConstInt>(i32, 2);
+  builder.setBlock(elseBB);
+  ir::Instruction* two = builder.constInt(2, i32);
   two->name = "two";
-  auto* x2 = elseBB->create<ir::Instruction>(ir::Opcode::Mul, i32);
-  x2->name = "x2";
-  x2->args = {b, two};
-  elseBB->create<ir::Upsilon>(x2, phi);
-  elseBB->create<ir::Instruction>(ir::Opcode::Jump, vty);
-  elseBB->successors = {retBB};
+  ir::Instruction* mul = builder.mul(b, two);
+  builder.upsilon(mul, phi);
+  builder.jump(retBB);
 
-  // return
-  auto* fortytwo = retBB->create<ir::ConstInt>(i32, 42);
+  builder.setBlock(retBB);
+  ir::Instruction* fortytwo = builder.constInt(42, i32);
   fortytwo->name = "fortytwo";
-  auto* rs = retBB->create<ir::Instruction>(ir::Opcode::Add, i32);
-  rs->name = "rs";
-  rs->args = {phi, fortytwo};
-  auto* ret = retBB->create<ir::Instruction>(ir::Opcode::Return, vty);
-  ret->args = {rs};
+  ir::Instruction* rs = builder.add(phi, fortytwo);
+  builder.ret(rs);
 
   ir::Printer::print(mod);
 

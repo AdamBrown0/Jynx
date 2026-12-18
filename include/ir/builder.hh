@@ -1,11 +1,14 @@
 #ifndef BUILDER_H_
 #define BUILDER_H_
 
+#include "diagnostics.hh"
 #include "ir/function.hh"
 
 namespace ir {
 class Builder {
  public:
+  constexpr static const char* LOG_KIND = "IRBuilder";
+
   explicit Builder(Function* f) : fn(f) {
     if (!fn->blocks.empty()) current = fn->entry();
   }
@@ -37,6 +40,17 @@ class Builder {
  private:
   Function* fn = nullptr;
   BasicBlock* current = nullptr;
+
+  template <typename T, typename... Args>
+  T* emit(Args&&... args) {
+    if (!current)
+      Diagnostics::instance().report_error(LOG_KIND, "No current basic block",
+                                           {});
+    if (!current->insts.empty() && current->insts.back()->isTerminator())
+      Diagnostics::instance().report_error(
+          LOG_KIND, "Cannot emit after a terminator", {});
+    return current->create<T>(std::forward<Args>(args)...);
+  }
 };
 }  // namespace ir
 

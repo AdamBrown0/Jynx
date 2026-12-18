@@ -61,7 +61,7 @@ void ir::Printer::printInstruction(const Instruction& inst, std::ostream& os) {
     }
 
     case Opcode::Phi: {
-      if (inst.type) os << "(" << inst.type->to_string() << ")";
+      if (inst.type) os << "<" << inst.type->to_string() << ">";
       return;
     }
 
