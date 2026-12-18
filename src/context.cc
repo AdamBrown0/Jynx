@@ -98,14 +98,3 @@ Symbol* CompilerContext::lookup(const std::string& name, Scope* startingScope,
   assert(scope);
   return scope->lookup(name, scope, walkParent);
 }
-
-ir::Value* CompilerContext::getOrCreateConstant(const Type* type,
-                                                std::string text) {
-  for (auto& c : constants)
-    if (c->type == type && c->name == text) return c.get();
-
-  auto c = std::make_unique<ir::Value>(type, std::move(text));
-  ir::Value* raw = c.get();
-  constants.push_back(std::move(c));
-  return raw;
-}
