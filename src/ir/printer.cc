@@ -4,7 +4,8 @@ std::string ir::Printer::valueName(const Instruction* v) {
   if (!v) return "<null>";
   if (!v->name.empty()) return "%" + v->name;
 
-  return "%v" + std::to_string(v->index);
+  return "%b" + std::to_string(v->parent->index) + ".v" +
+         std::to_string(v->index);
 }
 
 void ir::Printer::printModule(const Module& mod, std::ostream& os) {
