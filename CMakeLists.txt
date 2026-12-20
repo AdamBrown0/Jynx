@@ -40,6 +40,7 @@ set(CORE_SOURCES
     src/visitor/nameresolver.cc
     src/ir/printer.cc
     src/ir/builder.cc
+    src/ir/gen.cc
   )
 
 set(MAIN_SOURCES

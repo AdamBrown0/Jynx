@@ -36,6 +36,7 @@ void NameResolver::resolveExpression(ExprNode& expr) {
     resolveMethodCall(*node);
   // if (auto* node = dynamic_cast<ArgumentNode*>(&expr))
   // resolveArgument(*node);
+  if (auto* node = dynamic_cast<VarDeclNode*>(&expr)) resolveVarDecl(*node);
 }
 
 void NameResolver::resolveProgram(ProgramNode& node) {

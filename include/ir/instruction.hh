@@ -22,6 +22,8 @@ enum class Opcode : uint16_t {
   Mul,
   Div,
 
+  ICmp,
+
   Phi,
   Upsilon,
 
@@ -31,6 +33,15 @@ enum class Opcode : uint16_t {
 
   Oops,  // error
 
+};
+
+enum class IntPredicate {
+  Equal,
+  NotEqual,
+  SignedLessThan,
+  SignedLessEqual,
+  SignedGreaterThan,
+  SignedGreaterEqual
 };
 
 // c++26 removes these
@@ -50,6 +61,8 @@ inline std::string opcode_to_string(Opcode op) {
       return "Mul";
     case Opcode::Div:
       return "Div";
+    case Opcode::ICmp:
+      return "ICmp";
     case Opcode::Phi:
       return "Phi";
     case Opcode::Upsilon:
@@ -62,6 +75,25 @@ inline std::string opcode_to_string(Opcode op) {
       return "Return";
     case Opcode::Oops:
       return "Oops";
+    default:
+      return "unknown";
+  }
+}
+
+inline std::string predicate_to_string(IntPredicate predicate) {
+  switch (predicate) {
+    case IntPredicate::Equal:
+      return "eq";
+    case IntPredicate::NotEqual:
+      return "ne";
+    case IntPredicate::SignedLessThan:
+      return "slt";
+    case IntPredicate::SignedLessEqual:
+      return "sle";
+    case IntPredicate::SignedGreaterThan:
+      return "sgt";
+    case IntPredicate::SignedGreaterEqual:
+      return "sge";
     default:
       return "unknown";
   }
@@ -135,6 +167,18 @@ class Upsilon : public Instruction {
   }
 
   Instruction* value() const { return args[0]; }
+};
+
+class ICmp : public Instruction {
+ public:
+  IntPredicate predicate;
+
+  ICmp(IntPredicate predicate, Instruction* left, Instruction* right)
+      : Instruction(Opcode::ICmp, CompilerContext::instance().get_bool_type()),
+        predicate(predicate) {
+    args.push_back(left);
+    args.push_back(right);
+  }
 };
 
 }  // namespace ir

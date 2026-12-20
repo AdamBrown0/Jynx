@@ -7,7 +7,7 @@
 namespace ir {
 class Builder {
  public:
-  constexpr static const char* LOG_KIND = "IRBuilder";
+  constexpr static const char* LOG_KIND = "IR::Builder";
 
   explicit Builder(Function* f) : fn(f) {
     if (!fn->blocks.empty()) current = fn->entry();
@@ -29,13 +29,21 @@ class Builder {
   Instruction* mul(Instruction* l, Instruction* r);
   Instruction* div(Instruction* l, Instruction* r);
 
+  ICmp* icmp(IntPredicate predicate, Instruction* left, Instruction* right);
+
   Phi* phi(const Type* type);
   Upsilon* upsilon(Instruction* value, Phi* target);
 
   void jump(BasicBlock* dest);
-  void branch(Instruction* cond, BasicBlock* t, BasicBlock* f);
+  void branch(Instruction* cond, BasicBlock* thenBlock, BasicBlock* elseBlock);
   void ret(Instruction* v);
   void retVoid();
+
+  // lol
+  Instruction* oops() {
+    return emit<Instruction>(Opcode::Oops,
+                             CompilerContext::instance().get_void_type());
+  }
 
  private:
   Function* fn = nullptr;

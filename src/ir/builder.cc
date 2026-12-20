@@ -73,6 +73,18 @@ ir::Instruction* ir::Builder::div(ir::Instruction* l, ir::Instruction* r) {
   return inst;
 }
 
+ir::ICmp* ir::Builder::icmp(ir::IntPredicate predicate, ir::Instruction* left,
+                            ir::Instruction* right) {
+  if (!left || !right || !left->type->is_compatible_with(*right->type))
+    Diagnostics::instance().report_error(
+        LOG_KIND,
+        std::format("Division operands must be compatible with each other - "
+                    "left type: {}, right type: {}",
+                    left->type->to_string(), right->type->to_string()));
+
+  return emit<ICmp>(predicate, left, right);
+}
+
 ir::Phi* ir::Builder::phi(const Type* type) { return emit<Phi>(type); }
 
 ir::Upsilon* ir::Builder::upsilon(ir::Instruction* value, ir::Phi* target) {
@@ -110,10 +122,11 @@ void ir::Builder::branch(ir::Instruction* cond, ir::BasicBlock* thenBlock,
 
 void ir::Builder::ret(ir::Instruction* value) {
   if (fn->retType->is_void()) {
-    if (value)
+    if (value) {
       Diagnostics::instance().report_error(
           LOG_KIND, "Void function cannot return a value");
-    return;
+      return;
+    }
   } else if (!value || !value->type || !value->type->equals(*fn->retType)) {
     Diagnostics::instance().report_error(
         LOG_KIND, "Return value must match the function return type");

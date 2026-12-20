@@ -2,7 +2,7 @@
 
 std::string ir::Printer::valueName(const Instruction* v) {
   if (!v) return "<null>";
-  if (!v->name.empty()) return "%" + v->name;
+  if (!v->name.empty()) return "%" + v->name + ".v" + std::to_string(v->index);
 
   return "%b" + std::to_string(v->parent->index) + ".v" +
          std::to_string(v->index);
@@ -72,6 +72,12 @@ void ir::Printer::printInstruction(const Instruction& inst, std::ostream& os) {
          << ")";
       return;
     }
+
+    case Opcode::ICmp: {
+      auto* i = inst.as<const ICmp>();
+      os << "." << predicate_to_string(i->predicate);
+    }
+
     default:
       break;
   }

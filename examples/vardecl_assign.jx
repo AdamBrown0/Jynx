@@ -2,5 +2,6 @@ int main() {
   // string bob = "test";
   int bob = 5;
   bob = bob + 2;
-  return 5;
+  int a = bob + 3; 
+  return a;
 }
