@@ -3,9 +3,9 @@
 #include <iostream>
 #include <string>
 
+#include "backend/x86_64/x86_64_target.hh"
 #include "diagnostics.hh"
 #include "ir/gen.hh"
-#include "ir/module.hh"
 #include "ir/printer.hh"
 #include "lexer.hh"
 #include "log.hh"
@@ -69,6 +69,17 @@ int main(const int argc, char** argv) {
   }
 
   ir::Printer::print(*mod);
+
+  X86_64Target target;
+
+  std::ostringstream buffer;
+
+  target.emit(*mod, buffer);
+
+  std::cout << buffer.str();
+  std::ofstream outfile("output.s");
+  outfile << buffer.str();
+  outfile.close();
 
   if (Diagnostics::instance().has_errors()) {
     Diagnostics::instance().print_errors();

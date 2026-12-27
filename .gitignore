@@ -68,3 +68,7 @@ program.s
 program
 compile_commands.json
 .clangd
+
+# jynxc misc
+output
+output.s

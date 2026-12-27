@@ -41,6 +41,7 @@ set(CORE_SOURCES
     src/ir/printer.cc
     src/ir/builder.cc
     src/ir/gen.cc
+    src/backend/x86_64/x86_64_target.cc
   )
 
 set(MAIN_SOURCES
