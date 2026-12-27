@@ -3,75 +3,58 @@
 
 #include "ast.hh"
 #include "context.hh"
-#include "ir/basic_block.hh"
-#include "ir/function.hh"
+#include "ir/builder.hh"
 #include "ir/module.hh"
 
-class IRGenerator {
+namespace ir {
+
+class Generator {
  public:
-  static constexpr const char* LOG_KIND = "IRGenerator";
+  constexpr static const char* LOG_KIND = "IR::Generator";
 
-  explicit IRGenerator(CompilerContext& ctx) : ctx(ctx) {}
+  explicit Generator(CompilerContext& ctx) : ctx(ctx) {}
 
-  std::unique_ptr<ir::Module> generateIR(ProgramNode& program);
+  std::unique_ptr<Module> generate(ProgramNode& program) {
+    generateProgram(program);
+    return std::move(module);
+  }
 
  private:
   CompilerContext& ctx;
 
-  ir::Module* current_module = nullptr;
-  ir::Function* current_function = nullptr;
-  ir::BasicBlock* current_block = nullptr;
+  std::unique_ptr<Module> module = nullptr;
+  Function* currentFn = nullptr;
+  Builder* builder = nullptr;
 
-  std::unordered_map<const Symbol*, ir::Value*> locals;
+  std::unordered_map<const Symbol*, Instruction*> currentDef;
 
-  unsigned temp_counter = 0;
-  unsigned block_counter = 0;
-
-  ir::Value* generateStatement(StmtNode& stmt);
-  ir::Value* generateExpression(ExprNode& expr);
-
-  ir::Value* generateExprStmt(ExprStmtNode& node);
-
-  // blocks
   void generateProgram(ProgramNode& node);
+
+  void generateStatement(StmtNode& node);
   void generateBlock(BlockNode& node);
-
-  // methods
-  void generateMethodDecl(MethodDeclNode& node);
-  ir::Value* generateMethodCall(MethodCallNode& node);
-  void generateParam(ParamNode& node);
-  ir::Value* generateArgument(ArgumentNode& node);
-  void generateReturnStmt(ReturnStmtNode& node);
-
-  // control flow
   void generateIfStmt(IfStmtNode& node);
   void generateWhileStmt(WhileStmtNode& node);
+  void generateReturn(ReturnStmtNode& node);
+  void generateExprStmt(ExprStmtNode& node);
+  void generateMethodDecl(MethodDeclNode& node);
 
-  // expressions
-  ir::Value* generateBinaryExpr(BinaryExprNode& node);
-  ir::Value* generateUnaryExpr(UnaryExprNode& node);
-  ir::Value* generateLiteralExpr(LiteralExprNode& node);
+  Instruction* generateExpression(ExprNode& node);
+  Instruction* generateBinaryExpr(BinaryExprNode& node);
+  Instruction* generateUnaryExpr(UnaryExprNode& node);
+  Instruction* generateLiteralExpr(LiteralExprNode& node);
+  Instruction* generateAssignmentExpr(AssignmentExprNode& node);
+  Instruction* generateIdentifierExpr(IdentifierExprNode& node);
+  Instruction* generateMethodCall(MethodCallNode& node);
+  Instruction* generateArgument(ArgumentNode& node);
+  Instruction* generateVarDecl(VarDeclNode& node);
 
-  // variables
-  ir::Value* generateAssignmentExpr(AssignmentExprNode& node);
-  ir::Value* generateVarDecl(VarDeclNode& node);
-  ir::Value* generateIdentifierExpr(IdentifierExprNode& node);
+  Instruction* getCurrentDef(const Symbol* sym);
+  void setCurrentDef(const Symbol* sym, Instruction* value);
 
-  // classes
-  void generateClassMember(ClassMemberNode& node);
-  void generateClass(ClassNode& node);
-  void generateFieldDecl(FieldDeclNode& node);
-  void generateConstructorDecl(ConstructorDeclNode& node);
-
-  ir::Instruction* emit(ir::Opcode opcode, const Type* type,
-                        std::string name = "");
-
-  ir::BasicBlock* createBlock(const std::string& prefix);
-  void setBlock(ir::BasicBlock* block);
-
-  ir::Value* makeConstant(const Type* type, const std::string& value);
-
-  std::string nextTemp();
+  Phi* createPhiForMerge(
+      const Type* type,
+      const std::vector<std::pair<BasicBlock*, Instruction*>>& incomings);
 };
 
+}  // namespace ir
 #endif  // GEN_H_

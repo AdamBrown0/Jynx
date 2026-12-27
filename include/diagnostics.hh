@@ -28,10 +28,19 @@ class Diagnostics {
     errors[error_kind].push_back(message + " [" + location.to_string() + "]");
   }
 
+  void report_error(const std::string& error_kind, const std::string& message) {
+    errors[error_kind].push_back(message);
+  }
+
   void report_warning(const std::string& warning_kind,
                       const std::string& message, SourceLocation location) {
     warnings[warning_kind].push_back(message + " [" + location.to_string() +
                                      "]");
+  }
+
+  void report_warning(const std::string& warning_kind,
+                      const std::string& message) {
+    warnings[warning_kind].push_back(message);
   }
 
   bool has_errors() const { return !errors.empty(); }

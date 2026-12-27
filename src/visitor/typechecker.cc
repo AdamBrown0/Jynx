@@ -227,14 +227,19 @@ const Type* TypeChecker::checkIdentifierExpr(IdentifierExprNode& node) {
 }
 
 const Type* TypeChecker::checkAssignmentExpr(AssignmentExprNode& node) {
-  if (!node.semantic.data.variable.symbol) {
+  auto* lhs = dynamic_cast<IdentifierExprNode*>(node.left.get());
+  if (!lhs || !lhs->semantic.data.variable.symbol) {
     Diagnostics::instance().report_error(
-        LOG_KIND, "Symbol not found for assignment", node.location);
+        LOG_KIND, "Assignment target is not a resolved identifier",
+        node.location);
     return ctx.get_void_type();
   }
 
   if (node.left) checkExpression(*node.left);
   if (node.right) checkExpression(*node.right);
+
+  if (!node.left->semantic.declared_type || !node.right->semantic.declared_type)
+    return ctx.get_void_type();
 
   if (!node.left->semantic.declared_type->is_compatible_with(
           *node.right->semantic.declared_type)) {

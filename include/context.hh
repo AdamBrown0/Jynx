@@ -55,15 +55,11 @@ class CompilerContext {
   Symbol* lookup(const std::string& name, Scope* startingScope,
                  bool walkParent = true);
 
-  ir::Value* getOrCreateConstant(const Type* type, std::string text);
-
  private:
   CompilerContext();
 
   std::vector<std::unique_ptr<Type>> type_storage;
   std::vector<std::unique_ptr<Scope>> scope_storage;
-
-  std::vector<std::unique_ptr<ir::Value>> constants;
 
   Scope* current_scope = nullptr;
 

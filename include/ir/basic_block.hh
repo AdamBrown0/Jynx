@@ -2,36 +2,39 @@
 #define BASIC_BLOCK_H_
 
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "ir/instruction.hh"
 
 namespace ir {
 
-class BasicBlock : public Value {
+class Function;
+
+class BasicBlock {
  public:
-  std::vector<std::unique_ptr<Instruction>> instructions;
-  std::vector<BasicBlock*> predecessors;
+  std::string label;
+  Function* parent = nullptr;
+  unsigned index = 0;  // position in Function::blocks
+
+  std::vector<std::unique_ptr<Instruction>> insts;
+
   std::vector<BasicBlock*> successors;
 
-  BasicBlock(std::string label)
-      : Value(CompilerContext::instance().get_void_type(), std::move(label)) {}
+  explicit BasicBlock(std::string label) : label(std::move(label)) {}
 
-  ~BasicBlock() {
-    while (!instructions.empty()) {
-      instructions.pop_back();  // destroys the unique_ptr
-    }
+  Instruction* append(std::unique_ptr<Instruction> inst) {
+    inst->parent = this;
+    inst->index = static_cast<unsigned>(insts.size());
+    Instruction* raw = inst.get();
+    insts.push_back(std::move(inst));
+    return raw;
   }
 
-  Instruction* appendInstruction(std::unique_ptr<Instruction> instruction) {
-    instruction->parent = this;
-    instructions.push_back(std::move(instruction));
-    return instructions.back().get();
-  }
-
-  static void addEdge(BasicBlock* from, BasicBlock* to) {
-    from->successors.push_back(to);
-    to->predecessors.push_back(from);
+  template <typename T, typename... Args>
+  T* create(Args&&... args) {
+    auto up = std::make_unique<T>(std::forward<Args>(args)...);
+    return static_cast<T*>(append(std::move(up)));
   }
 };
 

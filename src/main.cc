@@ -3,16 +3,14 @@
 #include <iostream>
 #include <string>
 
+#include "backend/x86_64/x86_64_target.hh"
 #include "diagnostics.hh"
 #include "ir/gen.hh"
+#include "ir/printer.hh"
 #include "lexer.hh"
 #include "log.hh"
 #include "parser.hh"
 #include "sema.hh"
-
-//
-#include "ir/module.hh"
-#include "ir/printer.hh"
 
 void print_usage(char** argv) {
   LOG_FATAL("USAGE: {} <path-to-file>\n", argv[0]);
@@ -54,18 +52,34 @@ int main(const int argc, char** argv) {
   if (!sema_tree) {
     if (Diagnostics::instance().has_errors()) {
       Diagnostics::instance().print_errors();
-      LOG_ERROR("Semantic analysis failed; skipping code generation");
-      // return 1;
+      LOG_ERROR("Semantic analysis failed; skipping IR generation");
+      return 1;
     }
   }
 
-  IRGenerator generator(CompilerContext::instance());
+  ir::Generator ir_gen(CompilerContext::instance());
+  auto mod = ir_gen.generate(*sema_tree);
 
-  auto module = generator.generateIR(*sema_tree);
-
-  for (const auto& function : module->get_functions()) {
-    IRPrinter::print(*function);
+  if (!mod) {
+    if (Diagnostics::instance().has_errors()) {
+      Diagnostics::instance().print_errors();
+      LOG_ERROR("IR generation failed; skipping code generation");
+      return 1;
+    }
   }
+
+  ir::Printer::print(*mod);
+
+  X86_64Target target;
+
+  std::ostringstream buffer;
+
+  target.emit(*mod, buffer);
+
+  std::cout << buffer.str();
+  std::ofstream outfile("output.s");
+  outfile << buffer.str();
+  outfile.close();
 
   if (Diagnostics::instance().has_errors()) {
     Diagnostics::instance().print_errors();

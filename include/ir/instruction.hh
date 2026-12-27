@@ -1,10 +1,7 @@
 #ifndef INSTRUCTION_H_
 #define INSTRUCTION_H_
 
-#include <assert.h>
-
 #include <cstdint>
-#include <iostream>
 #include <vector>
 
 #include "context.hh"
@@ -12,169 +9,176 @@
 
 namespace ir {
 
-enum class Opcode {
-  Alloca,
-  Load,
-  Store,
+class BasicBlock;
+
+enum class Opcode : uint16_t {
+  ConstInt,
+  ConstBool,
+
+  GetArgument,
+
   Add,
   Sub,
   Mul,
   Div,
 
-  Br,
-  CondBr,
-  Ret,
-  Call,
+  ICmp,
 
   Phi,
-  Upsilon
+  Upsilon,
+
+  Jump,
+  Branch,
+  Return,
+
+  Oops,  // error
+
 };
 
-class User;
-class Value;
-class BasicBlock;
-class Instruction;
-
-class Use {
- public:
-  Value* value = nullptr;
-  User* user = nullptr;
-
-  Use* prev = nullptr;
-  Use* next = nullptr;
-
-  Use() = default;
-  Use(Value* v, User* u);
-  ~Use();
-
-  Use(const Use&) = delete;
-  Use& operator=(const Use&) = delete;
-  Use(Use&&) = delete;
-  Use& operator=(Use&&) = delete;
-
-  void set(Value* newValue);
+enum class IntPredicate {
+  Equal,
+  NotEqual,
+  SignedLessThan,
+  SignedLessEqual,
+  SignedGreaterThan,
+  SignedGreaterEqual
 };
 
-class Value {
- public:
-  Value(const Type* type, std::string name = "")
-      : type(type), name(std::move(name)) {}
-
-  // ~Value() {
-  //   assert(use_list == nullptr && "destroying Value that still has users");
-  // }
-  ~Value() {
-    if (use_list) {
-      std::cerr << "!!! still has users: name=\"" << name << "\" ptr=" << this
-                << "\n";
-      for (Use* u = use_list; u; u = u->next)
-        std::cerr << "    used by " << u->user << "\n";
-    }
-    assert(use_list == nullptr);
+// c++26 removes these
+inline std::string opcode_to_string(Opcode op) {
+  switch (op) {
+    case Opcode::ConstInt:
+      return "ConstInt";
+    case Opcode::ConstBool:
+      return "ConstBool";
+    case Opcode::GetArgument:
+      return "GetArgument";
+    case Opcode::Add:
+      return "Add";
+    case Opcode::Sub:
+      return "Sub";
+    case Opcode::Mul:
+      return "Mul";
+    case Opcode::Div:
+      return "Div";
+    case Opcode::ICmp:
+      return "ICmp";
+    case Opcode::Phi:
+      return "Phi";
+    case Opcode::Upsilon:
+      return "Upsilon";
+    case Opcode::Jump:
+      return "Jump";
+    case Opcode::Branch:
+      return "Branch";
+    case Opcode::Return:
+      return "Return";
+    case Opcode::Oops:
+      return "Oops";
+    default:
+      return "unknown";
   }
-  void addUse(Use* u) {
-    u->next = use_list;
-    u->prev = nullptr;
-    if (use_list) use_list->prev = u;
-    use_list = u;
-  }
-  void removeUse(Use* u) {
-    if (u->prev)
-      u->prev->next = u->next;
-    else
-      use_list = u->next;
-
-    if (u->next) u->next->prev = u->prev;
-
-    u->prev = u->next = nullptr;
-  }
-
-  bool use_empty() const { return use_list == nullptr; }
-
-  const Type* type;
-  std::string name;
-
-  Use* use_list = nullptr;
-};
-
-inline Use::Use(Value* v, User* u) : value(v), user(u) {
-  if (value) value->addUse(this);
 }
 
-inline Use::~Use() {
-  if (value) value->removeUse(this);
+inline std::string predicate_to_string(IntPredicate predicate) {
+  switch (predicate) {
+    case IntPredicate::Equal:
+      return "eq";
+    case IntPredicate::NotEqual:
+      return "ne";
+    case IntPredicate::SignedLessThan:
+      return "slt";
+    case IntPredicate::SignedLessEqual:
+      return "sle";
+    case IntPredicate::SignedGreaterThan:
+      return "sgt";
+    case IntPredicate::SignedGreaterEqual:
+      return "sge";
+    default:
+      return "unknown";
+  }
 }
 
-inline void Use::set(Value* newValue) {
-  if (value) value->removeUse(this);
-  value = newValue;
-  if (value) value->addUse(this);
-}
-
-class User : public Value {
- protected:
-  std::vector<Use*> operands;
-
+class Instruction {
  public:
-  User(const Type* type, std::string name = "")
-      : Value(type, std::move(name)) {}
-
-  // ~User() {
-  //   std::cerr << "~User " << this << "  #operands" << operands.size() <<
-  //   "\n"; for (Use* u : operands) {
-  //     delete u;
-  //   }
-  //   operands.clear();
-  // }
-
-  ~User() {
-    for (Use* u : operands) delete u;
-  }
-
-  Value* getOperand(size_t index) const {
-    assert(index < operands.size());
-    return operands[index]->value;
-  }
-
-  void setOperand(size_t index, Value* value) {
-    assert(index < operands.size());
-    operands[index]->set(value);
-  }
-
-  size_t getNumOperands() const { return operands.size(); }
-
-  void addOperand(Value* value) { operands.push_back(new Use(value, this)); }
-};
-
-class Instruction : public User {
- public:
-  Opcode op;
+  Opcode opcode;
+  const Type* type = nullptr;
+  std::string name;  // debug name
+  std::vector<Instruction*> args;
   BasicBlock* parent = nullptr;
+  unsigned index = 0;  // position inside parent->insts
 
-  Instruction(Opcode op, const Type* type, BasicBlock* parent = nullptr,
-              std::string name = "")
-      : User(type, std::move(name)), op(op), parent(parent) {}
-};
+  Instruction(Opcode op, const Type* type) : opcode(op), type(type) {}
+  virtual ~Instruction() = default;
 
-class PhiInst : public Instruction {
- public:
-  PhiInst(const Type* type, std::string name = "", BasicBlock* parent = nullptr)
-      : Instruction(Opcode::Phi, type, parent, std::move(name)) {}
-};
-
-class UpsilonInst : public Instruction {
- public:
-  PhiInst* targetPhi;
-
-  UpsilonInst(Value* sourceValue, PhiInst* targetPhi,
-              BasicBlock* parent = nullptr)
-      : Instruction(Opcode::Upsilon,
-                    CompilerContext::instance().get_void_type(), parent),
-        targetPhi(targetPhi) {
-    addOperand(sourceValue);
+  bool isTerminator() const {
+    return opcode == Opcode::Jump || opcode == Opcode::Branch ||
+           opcode == Opcode::Return;
   }
 
-  Value* getValue() const { return getOperand(0); }
+  template <typename T>
+  T* as() {
+    return static_cast<T*>(this);
+  }
+
+  template <typename T>
+  const T* as() const {
+    return static_cast<const T*>(this);
+  }
+};
+
+class ConstInt : public Instruction {
+ public:
+  int64_t value;
+  ConstInt(const Type* type, int64_t v)
+      : Instruction(Opcode::ConstInt, type), value(v) {}
+};
+
+class ConstBool : public Instruction {
+ public:
+  bool value;
+  ConstBool(const Type* type, bool v)
+      : Instruction(Opcode::ConstBool, type), value(v) {}
+};
+
+class GetArgument : public Instruction {
+ public:
+  unsigned argIndex;
+  GetArgument(const Type* type, unsigned idx)
+      : Instruction(Opcode::GetArgument, type), argIndex(idx) {}
+};
+
+class Phi : public Instruction {
+ public:
+  // shadow var is implicit
+  explicit Phi(const Type* type) : Instruction(Opcode::Phi, type) {}
+};
+
+class Upsilon : public Instruction {
+ public:
+  Phi* target = nullptr;
+  // args[0] = value written into phi's shadow
+
+  Upsilon(Instruction* value, Phi* phi)
+      : Instruction(Opcode::Upsilon,
+                    CompilerContext::instance().get_void_type()),
+        target(phi) {
+    args.push_back(value);
+  }
+
+  Instruction* value() const { return args[0]; }
+};
+
+class ICmp : public Instruction {
+ public:
+  IntPredicate predicate;
+
+  ICmp(IntPredicate predicate, Instruction* left, Instruction* right)
+      : Instruction(Opcode::ICmp, CompilerContext::instance().get_bool_type()),
+        predicate(predicate) {
+    args.push_back(left);
+    args.push_back(right);
+  }
 };
 
 }  // namespace ir

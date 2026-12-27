@@ -1,0 +1,33 @@
+[tasks.compile]
+run = "cmake --build build --parallel"
+
+[tasks.jynxc]
+run = "build/jynxc $1"
+
+[tasks.full2]
+description = "Compile and run a Jynx program"
+usage = '''
+arg "<file>" help="Jynx source file"
+'''
+run = [
+    "build/jynxc ${usage_file}",
+    "gcc output.s -o output",
+    "./output",
+    "echo $?"
+]
+
+[tasks.full]
+description = "Compile and run a Jynx program"
+usage = '''
+arg "<file>" help="Jynx source file"
+'''
+run = '''
+set -e
+build/jynxc "${usage_file}"
+gcc output.s -o output
+set +e
+./output
+result=$?
+set -e
+echo "Program exit code: $result"
+'''

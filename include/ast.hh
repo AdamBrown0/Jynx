@@ -58,7 +58,7 @@ struct SemanticInfo {
 
   Scope* scope;
 
-  NodeSemanticData data;
+  NodeSemanticData data{};
 };
 
 struct CodegenInfo {
