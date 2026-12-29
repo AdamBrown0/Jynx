@@ -38,7 +38,10 @@ class X86_64Target : public Target {
 
   std::string getLoc(const ir::Instruction* v) {
     auto it = location.find(v);
-    if (it != location.end()) return it->second;
+    if (it != location.end()) {
+      if (it->second.starts_with('[')) return "qword ptr " + it->second;
+      return it->second;
+    }
 
     return "/* missing location */";
   }

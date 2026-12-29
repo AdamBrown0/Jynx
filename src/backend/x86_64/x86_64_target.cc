@@ -166,8 +166,21 @@ void X86_64Target::emitReturn(const ir::Instruction& inst) {
 void X86_64Target::emitConstBool(const ir::ConstBool& inst) {}
 void X86_64Target::emitGetArgument(const ir::GetArgument& inst) {}
 
-void X86_64Target::emitICmp(const ir::ICmp& inst) {}
+void X86_64Target::emitICmp(const ir::ICmp& inst) {
+  auto* left = inst.args[0];
+  auto* right = inst.args[1];
+
+  ensureLocation(left);
+  ensureLocation(right);
+
+  *out << "  cmp " << getLoc(left) << ", " << getLoc(right) << "\n";
+}
+
 void X86_64Target::emitJump(const ir::Instruction& inst) {}
-void X86_64Target::emitBranch(const ir::Instruction& inst) {}
+void X86_64Target::emitBranch(const ir::Instruction& inst) {
+  // emitJump(*inst.args[0]);
+
+  switch (/* icmp.predicate */) {};
+}
 void X86_64Target::emitPhi(const ir::Phi& inst) {}
 void X86_64Target::emitUpsilon(const ir::Upsilon& inst) {}
