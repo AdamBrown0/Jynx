@@ -163,7 +163,10 @@ void X86_64Target::emitReturn(const ir::Instruction& inst) {
   emitEpilogue();
 }
 
-void X86_64Target::emitConstBool(const ir::ConstBool& inst) {}
+void X86_64Target::emitConstBool(const ir::ConstBool& inst) {
+  location[&inst] = std::to_string(inst.value);
+}
+
 void X86_64Target::emitGetArgument(const ir::GetArgument& inst) {}
 
 void X86_64Target::emitICmp(const ir::ICmp& inst) {
@@ -172,15 +175,70 @@ void X86_64Target::emitICmp(const ir::ICmp& inst) {
 
   ensureLocation(left);
   ensureLocation(right);
+  ensureLocation(&inst);
 
-  *out << "  cmp " << getLoc(left) << ", " << getLoc(right) << "\n";
+  *out << "  mov rax, " << getLoc(left) << "\n";
+  *out << "  cmp rax, " << getLoc(right) << "\n";
+
+  switch (inst.predicate) {
+    case ir::IntPredicate::Equal:
+      *out << "  sete al\n";
+      break;
+    case ir::IntPredicate::NotEqual:
+      *out << "  setne al\n";
+      break;
+    case ir::IntPredicate::SignedLessThan:
+      *out << "  setl al\n";
+      break;
+    case ir::IntPredicate::SignedLessEqual:
+      *out << "  setle al\n";
+      break;
+    case ir::IntPredicate::SignedGreaterThan:
+      *out << "  setg al\n";
+      break;
+    case ir::IntPredicate::SignedGreaterEqual:
+      *out << "  setge al\n";
+      break;
+  }
+
+  *out << "  movzx rax, al\n";
+  *out << "  mov " << getLoc(&inst) << ", rax\n";
 }
 
-void X86_64Target::emitJump(const ir::Instruction& inst) {}
+void X86_64Target::emitJump(const ir::Instruction& inst) {
+  *out << "  jmp " << inst.parent->successors[0]->label << "\n";
+}
+
 void X86_64Target::emitBranch(const ir::Instruction& inst) {
-  // emitJump(*inst.args[0]);
+  auto* cond = inst.args[0];
+  auto* thenBB = inst.parent->successors[0];
+  auto* elseBB = inst.parent->successors[1];
+  ensureLocation(cond);
 
-  switch (/* icmp.predicate */) {};
+  if (auto* cb = cond->as<ir::ConstBool>()) {
+    if (cb->value)
+      *out << "  jmp " << thenBB->label << "\n";
+    else
+      *out << "  jmp " << elseBB->label << "\n";
+    return;
+  }
+
+  *out << "  cmp " << getLoc(cond) << ", 0\n";
+  *out << "  jne " << thenBB->label << "\n";
+  *out << "  jmp " << elseBB->label << "\n";
 }
-void X86_64Target::emitPhi(const ir::Phi& inst) {}
-void X86_64Target::emitUpsilon(const ir::Upsilon& inst) {}
+
+void X86_64Target::emitPhi(const ir::Phi& inst) { ensureLocation(&inst); }
+
+void X86_64Target::emitUpsilon(const ir::Upsilon& inst) {
+  ensureLocation(inst.target);
+  ensureLocation(inst.value());
+
+  std::string dest = getLoc(inst.target);
+  std::string src = getLoc(inst.value());
+
+  if (dest != src) {
+    *out << "  mov rax, " << src << "\n";
+    *out << "  mov " << dest << ", rax\n";
+  }
+}

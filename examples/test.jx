@@ -1,6 +1,11 @@
 int main() {
   int a = 6 + 2;
-  if (a == 8) return 0;
-  return a;
+  int ret;
+  if (true) {
+    ret = 1;
+  } else {
+    ret = 2;
+  }
+  return ret;
 }
 

@@ -100,14 +100,20 @@ void ir::Generator::generateIfStmt(IfStmtNode& node) {
   }
 
   builder->setBlock(thenBB);
-  for (const auto& [symbol, phi] : phis)
-    builder->upsilon(thenDef.at(symbol), phi);
-  builder->jump(mergeBB);
+  if (!builder->getBlock()->insts.empty() &&
+      !builder->getBlock()->insts.back()->isTerminator()) {
+    for (const auto& [symbol, phi] : phis)
+      builder->upsilon(thenDef.at(symbol), phi);
+    builder->jump(mergeBB);
+  }
 
   builder->setBlock(elseBB);
-  for (const auto& [symbol, phi] : phis)
-    builder->upsilon(elseDef.at(symbol), phi);
-  builder->jump(mergeBB);
+  if (!builder->getBlock()->insts.empty() &&
+      !builder->getBlock()->insts.back()->isTerminator()) {
+    for (const auto& [symbol, phi] : phis)
+      builder->upsilon(elseDef.at(symbol), phi);
+    builder->jump(mergeBB);
+  }
 
   builder->setBlock(mergeBB);
   currentDef = std::move(mergedDef);
